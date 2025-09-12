@@ -17,25 +17,38 @@ chrome.action.onClicked.addListener(async (tab) => {
 
   // Get current window to resize it
   const currentWindow = await chrome.windows.getCurrent();
-  
-  // Store original window state for restoration
-  originalWindowState = {
-    id: currentWindow.id,
-    left: currentWindow.left,
-    top: currentWindow.top,
-    width: currentWindow.width,
-    height: currentWindow.height,
-    state: currentWindow.state
-  };
-  
-  // Get screen dimensions
-  const screenWidth = currentWindow.width + (currentWindow.left || 0);
-  const screenHeight = currentWindow.height + (currentWindow.top || 0);
-  
+
+  // Store original window state for restoration (only if not already stored)
+  if (!originalWindowState) {
+    originalWindowState = {
+      id: currentWindow.id,
+      left: currentWindow.left,
+      top: currentWindow.top,
+      width: currentWindow.width,
+      height: currentWindow.height,
+      state: currentWindow.state
+    };
+  }
+
+  // First, maximize the window to get full screen dimensions
+  await chrome.windows.update(currentWindow.id, {
+    state: 'maximized'
+  });
+
+  // Small delay to ensure maximization completes
+  await new Promise(resolve => setTimeout(resolve, 100));
+
+  // Get the maximized window to calculate proper screen dimensions
+  const maximizedWindow = await chrome.windows.get(currentWindow.id);
+
+  // Get actual screen dimensions from maximized window
+  const screenWidth = maximizedWindow.width;
+  const screenHeight = maximizedWindow.height;
+
   // Calculate dimensions for side-by-side layout
   const mainWindowWidth = Math.floor(screenWidth * 0.75);
   const extensionWindowWidth = Math.floor(screenWidth * 0.25);
-  
+
   // Resize current window to 75% width (left side)
   await chrome.windows.update(currentWindow.id, {
     left: 0,
@@ -94,6 +107,8 @@ async function restoreOriginalWindow() {
       originalWindowState = null;
     } catch (error) {
       console.error('Failed to restore original window:', error);
+      // Reset the state even if restore failed
+      originalWindowState = null;
     }
   }
 }
@@ -107,7 +122,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true; // Keep message channel open for async response
   }
-  
+
   if (request.action === 'closeExtension') {
     restoreOriginalWindow()
       .then(() => sendResponse({ success: true }))
@@ -120,7 +135,7 @@ async function handleInvoiceSync(config) {
   try {
     // Get active tab to check if we're on Trendyol
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    
+
     if (!tab.url.includes('partner.trendyol.com')) {
       throw new Error('Please navigate to Trendyol Partner panel first');
     }
@@ -132,14 +147,14 @@ async function handleInvoiceSync(config) {
     });
 
     const invoices = results[0].result;
-    
+
     if (!invoices || invoices.length === 0) {
       return { success: true, count: 0, message: 'No new invoices found' };
     }
 
     // Send invoices to Oblio
     const syncedCount = await syncToOblio(invoices, config);
-    
+
     return { success: true, count: syncedCount };
   } catch (error) {
     console.error('Sync error:', error);
@@ -150,10 +165,10 @@ async function handleInvoiceSync(config) {
 function extractTrendyolInvoices() {
   // This function runs in the context of the Trendyol page
   const invoices = [];
-  
+
   // Look for invoice elements on the page
   const invoiceElements = document.querySelectorAll('[data-testid*="invoice"], .invoice-row, .order-item');
-  
+
   invoiceElements.forEach(element => {
     try {
       const invoice = {
@@ -164,7 +179,7 @@ function extractTrendyolInvoices() {
         status: extractText(element, '[data-testid*="status"], .status'),
         timestamp: Date.now()
       };
-      
+
       if (invoice.orderId && invoice.amount) {
         invoices.push(invoice);
       }
@@ -172,7 +187,7 @@ function extractTrendyolInvoices() {
       console.warn('Failed to extract invoice data:', error);
     }
   });
-  
+
   return invoices;
 }
 
@@ -183,17 +198,17 @@ function extractText(parent, selector) {
 
 async function syncToOblio(invoices, config) {
   let syncedCount = 0;
-  
+
   for (const invoice of invoices) {
     try {
       // Check if invoice already exists in storage
       const existingInvoices = await chrome.storage.local.get(['syncedInvoices']);
       const synced = existingInvoices.syncedInvoices || [];
-      
+
       if (synced.includes(invoice.orderId)) {
         continue; // Skip already synced invoices
       }
-      
+
       // Prepare Oblio invoice data
       const oblioInvoice = {
         cif: config.oblioEmail,
@@ -215,10 +230,10 @@ async function syncToOblio(invoices, config) {
           vatIncluded: true
         }]
       };
-      
+
       // Send to Oblio API (mock implementation)
       const success = await sendToOblioAPI(oblioInvoice, config);
-      
+
       if (success) {
         synced.push(invoice.orderId);
         await chrome.storage.local.set({ syncedInvoices: synced });
@@ -228,7 +243,7 @@ async function syncToOblio(invoices, config) {
       console.error(`Failed to sync invoice ${invoice.orderId}:`, error);
     }
   }
-  
+
   return syncedCount;
 }
 
@@ -244,7 +259,7 @@ async function sendToOblioAPI(invoice, config) {
       },
       body: JSON.stringify(invoice)
     });
-    
+
     return response.ok;
   } catch (error) {
     console.error('Oblio API error:', error);
@@ -259,10 +274,10 @@ function formatDate(dateStr, addDays = 0) {
   } else {
     date = new Date();
   }
-  
+
   if (addDays) {
     date.setDate(date.getDate() + addDays);
   }
-  
+
   return date.toISOString().split('T')[0];
 }
