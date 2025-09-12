@@ -1,10 +1,118 @@
 // Background script for handling API calls and coordination
+let extensionWindow = null;
+
+// Handle extension icon click
+chrome.action.onClicked.addListener(async (tab) => {
+  // Check if window already exists
+  if (extensionWindow) {
+    try {
+      // Try to focus existing window
+      await chrome.windows.update(extensionWindow.id, { focused: true });
+      return;
+    } catch (error) {
+      // Window was closed, create new one
+      extensionWindow = null;
+    }
+  }
+
+  // Get current window to resize it
+  const currentWindow = await chrome.windows.getCurrent();
+  
+  // Store original window state for restoration
+  originalWindowState = {
+    id: currentWindow.id,
+    left: currentWindow.left,
+    top: currentWindow.top,
+    width: currentWindow.width,
+    height: currentWindow.height,
+    state: currentWindow.state
+  };
+  
+  // Get screen dimensions
+  const screenWidth = currentWindow.width + (currentWindow.left || 0);
+  const screenHeight = currentWindow.height + (currentWindow.top || 0);
+  
+  // Calculate dimensions for side-by-side layout
+  const mainWindowWidth = Math.floor(screenWidth * 0.75);
+  const extensionWindowWidth = Math.floor(screenWidth * 0.25);
+  
+  // Resize current window to 75% width (left side)
+  await chrome.windows.update(currentWindow.id, {
+    left: 0,
+    top: 0,
+    width: mainWindowWidth,
+    height: screenHeight,
+    state: 'normal'
+  });
+
+  // Notify the current tab about the resize
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, windowId: currentWindow.id });
+    if (activeTab) {
+      chrome.tabs.sendMessage(activeTab.id, { action: 'windowResized' }).catch(() => {
+        // Ignore errors if content script not loaded
+      });
+    }
+  } catch (error) {
+    // Ignore errors
+  }
+
+  // Create extension window at 25% width (right side)
+  const window = await chrome.windows.create({
+    url: chrome.runtime.getURL('window.html'),
+    type: 'popup',
+    width: extensionWindowWidth,
+    height: screenHeight,
+    left: mainWindowWidth,
+    top: 0,
+    focused: true
+  });
+
+  extensionWindow = window;
+});
+
+// Clean up window reference when closed
+chrome.windows.onRemoved.addListener(async (windowId) => {
+  if (extensionWindow && extensionWindow.id === windowId) {
+    extensionWindow = null;
+    // Restore original window when extension window is closed
+    await restoreOriginalWindow();
+  }
+});
+
+async function restoreOriginalWindow() {
+  if (originalWindowState) {
+    try {
+      await chrome.windows.update(originalWindowState.id, {
+        left: originalWindowState.left,
+        top: originalWindowState.top,
+        width: originalWindowState.width,
+        height: originalWindowState.height,
+        state: originalWindowState.state,
+        focused: true
+      });
+      originalWindowState = null;
+    } catch (error) {
+      console.error('Failed to restore original window:', error);
+    }
+  }
+}
+
+let originalWindowState = null;
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'syncInvoices') {
     handleInvoiceSync(request.config)
       .then(result => sendResponse(result))
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true; // Keep message channel open for async response
+  }
+  
+  if (request.action === 'closeExtension') {
+    restoreOriginalWindow()
+      .then(() => sendResponse({ success: true }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
   }
 });
 

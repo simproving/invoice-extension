@@ -13,16 +13,35 @@
         position: fixed;
         top: 10px;
         right: 10px;
-        background: #007cba;
-        color: white;
-        padding: 8px 12px;
-        border-radius: 4px;
-        font-size: 12px;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        color: #e0e6ed;
+        padding: 10px 15px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
         z-index: 10000;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.1);
+        animation: slideIn 0.3s ease-out;
       ">
-        📊 Oblio Integration Active
+        📊 Side-by-Side Mode Active
+        <div style="font-size: 11px; opacity: 0.9; margin-top: 2px; color: #9ca3af;">
+          Oblio Integration Ready
+        </div>
       </div>
+      <style>
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateX(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+      </style>
     `;
     document.body.appendChild(indicator);
   }
@@ -47,18 +66,35 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #28a745;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       color: white;
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       padding: 12px 20px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
       font-size: 14px;
+      font-weight: 500;
       z-index: 10000;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
       transition: all 0.3s ease;
     `;
     
+    // Add hover effects
+    syncButton.addEventListener('mouseenter', () => {
+      syncButton.style.background = 'linear-gradient(135deg, #34d399 0%, #10b981 100%)';
+      syncButton.style.transform = 'translateY(-2px)';
+      syncButton.style.boxShadow = '0 6px 16px rgba(16, 185, 129, 0.4)';
+    });
+    
+    syncButton.addEventListener('mouseleave', () => {
+      if (!syncButton.disabled) {
+        syncButton.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+        syncButton.style.transform = 'translateY(0)';
+        syncButton.style.boxShadow = '0 4px 12px rgba(0,0,0,0.5)';
+      }
+    });
+
     syncButton.addEventListener('click', async () => {
       syncButton.innerHTML = '⏳ Syncing...';
       syncButton.disabled = true;

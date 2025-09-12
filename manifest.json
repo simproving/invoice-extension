@@ -19,10 +19,13 @@
     {
       "matches": ["https://partner.trendyol.com/*"],
       "js": ["content-trendyol.js"]
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content-global.js"]
     }
   ],
   "action": {
-    "default_popup": "popup.html",
     "default_title": "Trendyol-Oblio Integration"
   },
   "icons": {

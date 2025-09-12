@@ -5,11 +5,13 @@ A Chrome extension that automatically syncs invoices from Trendyol Partner Panel
 ## Features
 
 - 🔄 Automatic invoice synchronization from Trendyol to Oblio
-- 📊 Real-time sync status and progress tracking
-- 🔐 Secure credential storage
+- 📊 Side-by-side dashboard for seamless workflow
+- �️ eSmart window management (75% main + 25% extension)
+- 📈 Real-time sync status and progress tracking
+- � Secure crsedential storage
 - 🎯 Smart duplicate detection
-- 📱 Easy-to-use popup interface
 - ⚡ Quick sync button on Trendyol pages
+- 🔄 Window restoration when closing extension
 
 ## Installation
 
@@ -29,12 +31,17 @@ A Chrome extension that automatically syncs invoices from Trendyol Partner Panel
 
 ## Usage
 
-### Method 1: Popup Interface
+### Side-by-Side Mode
 1. Navigate to your Trendyol Partner Panel
-2. Click the extension icon
-3. Click "Sync Invoices" to start synchronization
+2. Click the extension icon to activate side-by-side mode:
+   - Your main browser window will resize to 75% width (left side)
+   - The extension dashboard opens at 25% width (right side)
+   - Both windows work together for seamless integration
+3. Configure your Oblio credentials in the Configuration section
+4. Click "Sync Invoices" to start synchronization
+5. Use the × button to close and restore original window size
 
-### Method 2: Quick Sync Button
+### Quick Sync Button
 1. Navigate to any invoice/orders page in Trendyol Partner Panel
 2. Look for the floating "🔄 Sync to Oblio" button
 3. Click it for instant synchronization of visible invoices
@@ -51,10 +58,12 @@ The extension stores your Oblio credentials securely using Chrome's storage API.
 
 ```
 ├── manifest.json          # Extension configuration
-├── popup.html            # Main interface
-├── popup.js              # Popup logic
-├── background.js         # Background service worker
+├── window.html           # Side-by-side dashboard interface
+├── window.js             # Dashboard logic and window management
+├── background.js         # Background service worker & window control
 ├── content-trendyol.js   # Trendyol page integration
+├── content-global.js     # Global window resize notifications
+├── config.js             # Configuration constants
 ├── icons/                # Extension icons
 └── README.md            # This file
 ```
