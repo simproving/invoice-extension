@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Trendyol-Oblio Invoice Integration",
+  "version": "1.0.0",
+  "description": "Automatically sync invoices from Trendyol to Oblio accounting system",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://partner.trendyol.com/*",
+    "https://www.oblio.eu/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://partner.trendyol.com/*"],
+      "js": ["content-trendyol.js"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Trendyol-Oblio Integration"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
